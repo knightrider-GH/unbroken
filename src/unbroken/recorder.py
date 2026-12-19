@@ -20,6 +20,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Iterable
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlsplit
 
@@ -55,6 +56,7 @@ class Recorder:
         self.skipped: list[str] = []
         self.warned_tables = False
         self.reset_done = False
+        self.pending_seed: tuple[Path, Path] | None = None
 
     # -- helpers ------------------------------------------------------------
 
@@ -98,6 +100,11 @@ class Recorder:
         response = build_response(status, headers, body, self.config.max_body)
         exchange = make_exchange(request, response, effects, at=at)
         self.tape.exchanges.append(exchange)
+        if self.pending_seed is not None:
+            pending, final = self.pending_seed
+            final.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(pending, final)
+            self.pending_seed = None
         save_tape(self.config, self.tape)
         self._echo(exchange)
 
@@ -519,10 +526,13 @@ def record(
     db = Database.from_url(config.database, config.root) if config.database else None
     state: dict[str, Any] = {"kind": "none"}
     seed = config.seeds_dir / f"{name}.sql"
+    pending_seed = config.tmp_dir / f"seed-{name}.sql"
     if config.reset:
         state = {"kind": "reset", "hook": config.reset}
     elif isinstance(db, SqliteDatabase):
-        existed = db.dump_seed(seed)
+        # Saved aside, and only put in place once the first request is recorded, so an
+        # empty recording never disturbs an existing tape.
+        existed = db.dump_seed(pending_seed)
         state = {"kind": "sqlite", "seed": f"seeds/{name}.sql", "existed": existed}
     elif db is not None:
         console.print(
@@ -539,6 +549,8 @@ def record(
 
     tape = Tape(name=name, app=config.app, recorded_at=format_at(now_local()), state=state)
     recorder = Recorder(config, tape, db, console)
+    if state["kind"] == "sqlite":
+        recorder.pending_seed = (pending_seed, seed)
     if interface == "wsgi":
         if reset is not None:
             console.print(Text(f"Running reset hook {config.reset} before recording.", style="dim"))
@@ -579,9 +591,7 @@ def record(
     if not tape.exchanges:
         console.print("\nNothing was recorded, so no tape was saved.")
         with contextlib.suppress(FileNotFoundError):
-            seed.unlink()
-        with contextlib.suppress(FileNotFoundError):
-            path.unlink()
+            pending_seed.unlink()
         return None
     return tape
 

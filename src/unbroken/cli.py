@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import signal
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, NoReturn
@@ -197,13 +199,29 @@ def record(
     recording stops when it finishes.
     """
     from .core import apply_settle, settle
-    from .recorder import record as do_record
+    from .tape import load_tape
 
     config = get_config(ctx)
     validate_tape_name(name)
-    tape = do_record(config, name, host=host, port=port, run=run_cmd, force=force, console=console)
-    if tape is None:
+    if config.tape_path(name).exists() and not force:
+        fail(f"A tape called {name!r} already exists. Use --force to record over it.")
+
+    # The app is served from a child process. Once it exits, every file the app had
+    # open (its database above all) is closed, which Windows needs before the replays
+    # can put the starting data back.
+    args = [sys.executable, "-m", "unbroken", "-C", str(config.root), "_record", name]
+    args += ["--port", str(port), "--host", host]
+    if run_cmd:
+        args += ["--run", run_cmd]
+    if force:
+        args.append("--force")
+    code = _run_child(args)
+    if code == NOTHING_RECORDED:
         return
+    if code != 0:
+        sys.exit(code)
+
+    tape = load_tape(config, name)
     n = len(tape.exchanges)
     console.print()
     console.print(
@@ -214,6 +232,41 @@ def record(
     _report_settle(config, tape, outcome, after_record=True)
     if not outcome.ok:
         sys.exit(2)
+
+
+NOTHING_RECORDED = 4
+
+
+def _run_child(args: list[str]) -> int:
+    """Run the recording process and wait for it; Ctrl+C is the child's to handle."""
+    proc = subprocess.Popen(args)
+    previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        while True:
+            try:
+                return proc.wait()
+            except KeyboardInterrupt:
+                continue
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+
+@cli.command(name="_record", hidden=True)
+@click.argument("name")
+@click.option("--port", default=8000)
+@click.option("--host", default="127.0.0.1")
+@click.option("--run", "run_cmd")
+@click.option("--force", is_flag=True)
+@click.pass_context
+def record_child(
+    ctx: click.Context, name: str, port: int, host: str, run_cmd: str | None, force: bool
+) -> None:
+    """Internal: serve and record the app. Used by `unbroken record`."""
+    from .recorder import record as do_record
+
+    config = get_config(ctx)
+    tape = do_record(config, name, host=host, port=port, run=run_cmd, force=force, console=console)
+    sys.exit(0 if tape is not None else NOTHING_RECORDED)
 
 
 def _report_settle(config: Config, tape: Any, outcome: Any, *, after_record: bool) -> None:

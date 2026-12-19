@@ -627,3 +627,14 @@ def test_migrate_skips_databases_the_app_creates(flask_project):
     result = flask_project.run("migrate", "echo hi")
     assert result.code == 0
     assert "skipped" in result.out
+
+
+def test_an_empty_forced_recording_keeps_the_old_tape(flask_project):
+    before = flask_project.tape("main")
+    seed = (flask_project.path / ".unbroken" / "seeds" / "main.sql").read_text()
+    result = flask_project.record("main", "pass\n", "--force")
+    assert result.code == 0
+    assert "Nothing was recorded" in result.out
+    assert flask_project.tape("main") == before
+    assert (flask_project.path / ".unbroken" / "seeds" / "main.sql").read_text() == seed
+    assert flask_project.run("check").code == 0

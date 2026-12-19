@@ -23,6 +23,7 @@ import json
 import os
 import shutil
 import sqlite3
+import time
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -240,8 +241,7 @@ class SqliteDatabase(Database):
 
     def delete_files(self) -> None:
         for suffix in ("", "-wal", "-shm", "-journal"):
-            with contextlib.suppress(FileNotFoundError):
-                os.remove(str(self.path) + suffix)
+            _remove_with_retry(Path(str(self.path) + suffix))
 
 
 class SqlAlchemyDatabase(Database):
@@ -303,6 +303,28 @@ class SqlAlchemyDatabase(Database):
                     _add_keyless(state, cursor, cols)
                 result[table] = state
         return result
+
+
+def _remove_with_retry(path: Path, attempts: int = 40) -> None:
+    """Delete a file, waiting a little if Windows still has it locked.
+
+    A process that just exited, or a virus scanner, can hold a file for a moment
+    after the program that opened it is gone.
+    """
+    for attempt in range(attempts):
+        try:
+            os.remove(path)
+            return
+        except FileNotFoundError:
+            return
+        except PermissionError:
+            if os.name != "nt" or attempt == attempts - 1:
+                raise PermissionError(
+                    f"{path} is in use by another program, so it can't be reset for the replay. "
+                    "Stop anything that has the database open (your dev server, a database viewer) "
+                    "and try again."
+                ) from None
+            time.sleep(0.05 * (attempt + 1) if attempt < 10 else 0.5)
 
 
 def _add_keyless(state: TableState, cursor: Any, cols: list[str] | None = None) -> None:
