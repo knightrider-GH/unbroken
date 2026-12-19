@@ -105,6 +105,20 @@ def test_record_settles_and_check_passes(flask_project):
     assert "all unchanged" in result.out
 
 
+def test_unsettled_tape_says_how_to_finish(flask_project):
+    # What a recording stopped before settling leaves behind.
+    path = flask_project.path / ".unbroken" / "tapes" / "main.json"
+    tape = flask_project.tape("main")
+    tape["settled"] = False
+    path.write_text(json.dumps(tape), "utf-8")
+    check = flask_project.run("check")
+    assert check.code == 2
+    assert "Recording stopped before this tape was settled" in check.out
+    assert "unbroken settle main" in check.out
+    assert flask_project.run("settle", "main").code == 0
+    assert flask_project.run("check").code == 0
+
+
 def test_check_reports_regressions(flask_project):
     app = (flask_project.path / "app.py").read_text()
     app = app.replace('"done": bool(r["done"])', '"done": r["done"]')

@@ -218,10 +218,16 @@ def settle_problem_text(tape: Tape, outcome: SettleOutcome) -> str:
 def check_tape(config: Config, tape: Tape) -> TapeResult:
     result = TapeResult(name=tape.name, total=len(tape.exchanges), started=time.monotonic())
     if not tape.settled:
-        result.error = (
-            (tape.problem + "\n" if tape.problem else "This tape was saved but never settled.\n")
-            + f"Fix the setup, then run `unbroken settle {tape.name}` on the code it was recorded with."
-        )
+        if tape.problem:
+            result.error = (
+                tape.problem
+                + f"\nFix the setup, then run `unbroken settle {tape.name}` on the code it was recorded with."
+            )
+        else:
+            result.error = (
+                "Recording stopped before this tape was settled.\n"
+                f"Run `unbroken settle {tape.name}` on the code it was recorded with."
+            )
         return result
     try:
         run = replay(config, tape, runs=1)[0]

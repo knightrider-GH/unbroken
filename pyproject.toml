@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "unbroken"
-version = "1.0.1"
+version = "1.0.2"
 description = "Record how your Python web API behaves, then find out the moment a code change (yours or an AI agent's) alters it."
 readme = "README.md"
 license = "MIT"

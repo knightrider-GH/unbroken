@@ -415,7 +415,7 @@ def _wait_for_port(host: str, port: int, timeout: float = 15.0) -> bool:
 
 
 def _interrupt_on_signals() -> Callable[[], None]:
-    """Make Ctrl+C and `kill` stop the WSGI server cleanly, even if the shell ignored SIGINT."""
+    """Make Ctrl+C, Ctrl+Break (Windows) and `kill` stop the server cleanly, even if the shell ignored SIGINT."""
     if threading.current_thread() is not threading.main_thread():
         return lambda: None
 
@@ -423,7 +423,7 @@ def _interrupt_on_signals() -> Callable[[], None]:
         raise KeyboardInterrupt
 
     previous = {}
-    for name in ("SIGINT", "SIGTERM"):
+    for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
         sig = getattr(signal, name, None)
         if sig is not None:
             previous[sig] = signal.signal(sig, stop)

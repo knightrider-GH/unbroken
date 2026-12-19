@@ -238,9 +238,15 @@ NOTHING_RECORDED = 4
 
 
 def _run_child(args: list[str]) -> int:
-    """Run the recording process and wait for it; Ctrl+C is the child's to handle."""
+    """Run the recording process and wait for it; stopping it is the child's job."""
     proc = subprocess.Popen(args)
-    previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    # Ctrl+C and, on Windows, Ctrl+Break reach both processes. The child stops recording;
+    # this process keeps going so it can settle the tape afterwards.
+    previous = {}
+    for name in ("SIGINT", "SIGBREAK"):
+        sig = getattr(signal, name, None)
+        if sig is not None:
+            previous[sig] = signal.signal(sig, signal.SIG_IGN)
     try:
         while True:
             try:
@@ -248,7 +254,8 @@ def _run_child(args: list[str]) -> int:
             except KeyboardInterrupt:
                 continue
     finally:
-        signal.signal(signal.SIGINT, previous)
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
 
 
 @cli.command(name="_record", hidden=True)

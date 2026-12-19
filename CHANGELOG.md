@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 — 2026-12-19
+
+- Windows: Ctrl+Break now stops a recording the same way Ctrl+C does, so the tape is still settled.
+- A tape whose recording was stopped before settling now says so and names the command to finish it.
+- CI: updated actions/checkout and actions/setup-python to their Node 24 versions.
+
 ## 1.0.1 — 2026-12-19
 
 - Windows: recording now runs the app in its own process, so its database is closed before replays reset it.
