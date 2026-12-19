@@ -1,0 +1,46 @@
+name: unbroken check
+description: Replay recorded API requests and fail if your app now behaves differently.
+author: Ved Patel
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  version:
+    description: unbroken version to install (default: latest).
+    required: false
+    default: ""
+  tapes:
+    description: Space-separated tape names to check (default: all).
+    required: false
+    default: ""
+  working-directory:
+    description: Folder that contains the unbroken settings.
+    required: false
+    default: "."
+  extras:
+    description: Optional extras to install, for example "asgi,sql".
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install unbroken
+      shell: bash
+      env:
+        UNBROKEN_VERSION: ${{ inputs.version }}
+        UNBROKEN_EXTRAS: ${{ inputs.extras }}
+      run: |
+        spec="unbroken"
+        if [ -n "$UNBROKEN_EXTRAS" ]; then spec="unbroken[$UNBROKEN_EXTRAS]"; fi
+        if [ -n "$UNBROKEN_VERSION" ]; then spec="$spec==$UNBROKEN_VERSION"; fi
+        python -m pip install --disable-pip-version-check "$spec"
+    - name: Check recorded behaviour
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        UNBROKEN_TAPES: ${{ inputs.tapes }}
+      run: |
+        # shellcheck disable=SC2086
+        python -m unbroken check $UNBROKEN_TAPES

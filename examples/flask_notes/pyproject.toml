@@ -1,0 +1,9 @@
+[project]
+name = "flask-notes-example"
+version = "0.0.0"
+requires-python = ">=3.10"
+dependencies = ["flask>=3"]
+
+[tool.unbroken]
+app = "app:app"
+database = "sqlite:///notes.db"
