@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — 2026-12-19
+
+- Windows: recording now runs the app in its own process, so its database is closed before replays reset it.
+- README images and links now work on PyPI as well as GitHub.
+
 ## 1.0.0 — 2026-12-19
 
 First release.

@@ -6,7 +6,7 @@
 [![PyPI](https://img.shields.io/pypi/v/unbroken)](https://pypi.org/project/unbroken/)
 [![Python](https://img.shields.io/pypi/pyversions/unbroken)](https://pypi.org/project/unbroken/)
 
-![unbroken check showing a boolean that became an integer, a changed status code and a delete that turned into an update](docs/assets/check.svg)
+![unbroken check showing a boolean that became an integer, a changed status code and a delete that turned into an update](https://raw.githubusercontent.com/knightrider-GH/unbroken/main/docs/assets/check.svg)
 
 Coding agents are good at refactoring a backend and bad at noticing what they broke along the way. A field
 that used to be `false` is now `0`. A `422` became a `400`. `DELETE` now quietly updates a row instead of
@@ -95,7 +95,7 @@ that before you ever see it:
   `reset` function you provide.
 - **Reordered lists are reported as reordered**, matched up by `id`, not as twenty unrelated changes.
 
-The details are in [docs/how-it-works.md](docs/how-it-works.md).
+The details are in [docs/how-it-works.md](https://github.com/knightrider-GH/unbroken/blob/main/docs/how-it-works.md).
 
 ## Using it with coding agents
 
@@ -117,7 +117,7 @@ After changing backend code, run `unbroken check --format agent`.
 If it reports changes you didn't intend, fix them. Never edit files in `.unbroken/`.
 ```
 
-More in [docs/agents.md](docs/agents.md).
+More in [docs/agents.md](https://github.com/knightrider-GH/unbroken/blob/main/docs/agents.md).
 
 ## In CI
 
@@ -181,7 +181,7 @@ secrets = ["API_KEY"]                       # masked as ${API_KEY} in tapes, fil
 ```
 
 All the options, with examples for Flask-SQLAlchemy, Django and PostgreSQL, are in
-[docs/configuration.md](docs/configuration.md).
+[docs/configuration.md](https://github.com/knightrider-GH/unbroken/blob/main/docs/configuration.md).
 
 ## How it compares
 
@@ -216,7 +216,7 @@ Worth knowing before you rely on it:
 ## Contributing
 
 Bug reports with a small app that reproduces them are the most useful thing you can send.
-See [CONTRIBUTING.md](CONTRIBUTING.md) to get a development setup running.
+See [CONTRIBUTING.md](https://github.com/knightrider-GH/unbroken/blob/main/CONTRIBUTING.md) to get a development setup running.
 
 ## License
 
