@@ -69,7 +69,7 @@ class Project:
             env=full_env,
             capture_output=True,
             text=True,
-            input=stdin,
+                        input=stdin if stdin is not None else "",
             timeout=timeout,
         )
         return Result(proc.returncode, proc.stdout, proc.stderr)
