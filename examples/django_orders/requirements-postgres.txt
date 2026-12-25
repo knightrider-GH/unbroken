@@ -1,0 +1,3 @@
+-r requirements.txt
+SQLAlchemy==2.0.59
+psycopg[binary]==3.3.11
