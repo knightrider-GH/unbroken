@@ -19,6 +19,9 @@ and reports every response and every database write that came out differently.
 Works with Flask, FastAPI, Django, Starlette and any other WSGI or ASGI app. Python 3.10+,
 on Linux, macOS and Windows.
 
+[Try the Django orders demo](examples/django_orders/) to catch a missing database write even when the API
+returns `200 OK` and the same JSON. Run it with SQLite or [local PostgreSQL](examples/django_orders/README.md#optional-postgresql-run).
+
 ## Install
 
 ```bash
